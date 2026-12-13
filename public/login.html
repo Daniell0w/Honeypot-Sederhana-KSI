@@ -3,72 +3,218 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Portal — Sistem Informasi Internal</title>
+  <title>Single Sign-On — Sistem Informasi Terpadu</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="min-h-screen bg-slate-950 text-slate-100 grid place-items-center px-4">
-  <main class="w-full max-w-sm rounded-xl border border-slate-800 bg-slate-900 p-8 shadow-2xl">
-    <div class="mb-6">
-      <span class="inline-block rounded-full bg-sky-500/10 px-2.5 py-0.5 text-xs font-medium text-sky-400 border border-sky-500/20">
-        Portal Administrator
-      </span>
-      <h1 class="mt-2 text-xl font-semibold text-white">Masuk ke Sistem</h1>
-      <p class="mt-1 text-sm text-slate-400">Gunakan kredensial admin internal untuk melanjutkan.</p>
-    </div>
+<body class="min-h-screen bg-slate-100 text-slate-900 antialiased">
+  <div class="flex min-h-screen flex-col lg:flex-row">
+    <!-- Left Branding Panel -->
+    <aside class="relative hidden w-full flex-col justify-between overflow-hidden bg-slate-900 p-10 text-white lg:flex lg:w-5/12 xl:w-1/2">
+      <div class="pointer-events-none absolute -top-24 -left-24 h-96 w-96 rounded-full bg-blue-600/20 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-indigo-500/20 blur-3xl"></div>
 
-    <div
-      id="errorBox"
-      class="hidden mb-4 rounded-lg border border-red-500/40 bg-red-500/15 px-3.5 py-2.5 text-sm text-red-200"
-      role="alert"
-    ></div>
-
-    <form id="loginForm" class="space-y-4">
-      <div>
-        <label for="username" class="mb-1.5 block text-sm text-slate-300">Username</label>
-        <input
-          id="username"
-          name="username"
-          type="text"
-          autocomplete="username"
-          required
-          class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
-        />
+      <div class="relative z-10 flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 shadow-lg shadow-blue-600/30">
+          <svg class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <div>
+          <p class="text-sm font-semibold tracking-wide text-white">SITERPADU</p>
+          <p class="text-xs text-slate-400">Enterprise Identity Gateway</p>
+        </div>
       </div>
 
-      <div>
-        <label for="password" class="mb-1.5 block text-sm text-slate-300">Password</label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autocomplete="current-password"
-          required
-          class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
-        />
+      <div class="relative z-10 max-w-md space-y-5">
+        <span class="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-medium text-emerald-300">
+          <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+          Semua layanan autentikasi beroperasi normal
+        </span>
+        <h2 class="text-3xl font-bold leading-tight tracking-tight text-white">
+          Akses Terpusat Administrasi &amp; Operasional
+        </h2>
+        <p class="text-sm leading-relaxed text-slate-300">
+          Masuk menggunakan akun direktori internal untuk mengelola data kepegawaian, konfigurasi server, dan laporan audit sistem.
+        </p>
+
+        <div class="grid grid-cols-2 gap-4 pt-4 border-t border-slate-800">
+          <div>
+            <p class="text-xs text-slate-400">Protokol</p>
+            <p class="mt-0.5 text-sm font-medium text-slate-200">OAuth 2.0 / OIDC</p>
+          </div>
+          <div>
+            <p class="text-xs text-slate-400">Wilayah Sesi</p>
+            <p class="mt-0.5 text-sm font-medium text-slate-200">ID-JKT-01 (Internal)</p>
+          </div>
+        </div>
       </div>
 
-      <button
-        id="submitBtn"
-        type="submit"
-        class="w-full rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-400 disabled:opacity-50"
-      >
-        Masuk
-      </button>
-    </form>
-  </main>
+      <div class="relative z-10 flex items-center justify-between text-xs text-slate-500">
+        <span>&copy; 2026 Direktorat Teknologi Informasi</span>
+        <span>v4.12.2-lts</span>
+      </div>
+    </aside>
+
+    <!-- Right Login Form Panel -->
+    <main class="flex flex-1 flex-col justify-center px-6 py-12 sm:px-12 lg:px-16">
+      <div class="mx-auto w-full max-w-md">
+        <!-- Mobile Brand Header -->
+        <div class="mb-8 flex items-center gap-3 lg:hidden">
+          <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-sm font-bold text-slate-900">SITERPADU</p>
+            <p class="text-xs text-slate-500">Enterprise Identity Gateway</p>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+          <div class="mb-6">
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">Masuk ke Akun Anda</h1>
+            <p class="mt-1.5 text-sm text-slate-500">
+              Silakan masukkan kredensial administrator yang terdaftar.
+            </p>
+          </div>
+
+          <div
+            id="errorBox"
+            class="hidden mb-5 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-700"
+            role="alert"
+          >
+            <svg class="mt-0.5 h-4 w-4 shrink-0 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18.5h16.7a1 1 0 00.86-1.5l-7.5-13a1 1 0 00-1.72 0z" />
+            </svg>
+            <span id="errorText"></span>
+          </div>
+
+          <div
+            id="infoBox"
+            class="hidden mb-5 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-3 text-xs text-blue-800"
+          >
+            Permintaan reset kata sandi hanya dapat diproses melalui Helpdesk IT internal (Ext. 402).
+          </div>
+
+          <form id="loginForm" class="space-y-5">
+            <div>
+              <label for="username" class="mb-1.5 block text-sm font-medium text-slate-700">
+                Username atau Email Korporat
+              </label>
+              <div class="relative">
+                <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                </span>
+                <input
+                  id="username"
+                  name="username"
+                  type="text"
+                  placeholder="nama.pengguna@internal.local"
+                  autocomplete="username"
+                  required
+                  class="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder-slate-400 transition focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                />
+              </div>
+            </div>
+
+            <div>
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="password" class="block text-sm font-medium text-slate-700">Kata Sandi</label>
+                <button
+                  id="forgotBtn"
+                  type="button"
+                  class="text-xs font-medium text-blue-600 hover:text-blue-700 hover:underline"
+                >
+                  Lupa kata sandi?
+                </button>
+              </div>
+              <div class="relative">
+                <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                </span>
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  placeholder="••••••••"
+                  autocomplete="current-password"
+                  required
+                  class="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-10 text-sm text-slate-900 placeholder-slate-400 transition focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                />
+                <button
+                  id="togglePassword"
+                  type="button"
+                  aria-label="Tampilkan kata sandi"
+                  class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600"
+                >
+                  <svg id="eyeIcon" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-2 text-xs text-slate-600 select-none cursor-pointer">
+                <input
+                  type="checkbox"
+                  class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                />
+                Ingat sesi di perangkat ini (8 jam)
+              </label>
+            </div>
+
+            <button
+              id="submitBtn"
+              type="submit"
+              class="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-60"
+            >
+              <span id="submitLabel">Masuk ke Portal</span>
+            </button>
+          </form>
+        </div>
+
+        <p class="mt-6 text-center text-xs text-slate-500">
+          Koneksi terenkripsi &bull; Aktivitas masuk diaudit oleh kebijakan keamanan internal
+        </p>
+      </div>
+    </main>
+  </div>
 
   <script>
     const form = document.getElementById("loginForm");
     const errorBox = document.getElementById("errorBox");
+    const errorText = document.getElementById("errorText");
+    const infoBox = document.getElementById("infoBox");
+    const forgotBtn = document.getElementById("forgotBtn");
     const submitBtn = document.getElementById("submitBtn");
+    const submitLabel = document.getElementById("submitLabel");
+    const passwordInput = document.getElementById("password");
+    const togglePassword = document.getElementById("togglePassword");
+
+    togglePassword.addEventListener("click", () => {
+      const isHidden = passwordInput.type === "password";
+      passwordInput.type = isHidden ? "text" : "password";
+    });
+
+    forgotBtn.addEventListener("click", () => {
+      infoBox.classList.toggle("hidden");
+    });
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       errorBox.classList.add("hidden");
       submitBtn.disabled = true;
+      submitLabel.textContent = "Memverifikasi...";
 
       const username = document.getElementById("username").value;
-      const password = document.getElementById("password").value;
+      const password = passwordInput.value;
 
       try {
         const res = await fetch("/api/login", {
@@ -84,13 +230,14 @@
           return;
         }
 
-        errorBox.textContent = data.message || "Username atau password salah.";
+        errorText.textContent = data.message || "Username atau password salah.";
         errorBox.classList.remove("hidden");
       } catch {
-        errorBox.textContent = "Gagal terhubung ke server.";
+        errorText.textContent = "Gagal terhubung ke server autentikasi.";
         errorBox.classList.remove("hidden");
       } finally {
         submitBtn.disabled = false;
+        submitLabel.textContent = "Masuk ke Portal";
       }
     });
   </script>
