@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Portal — Login</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 grid place-items-center px-4">
+  <main class="w-full max-w-sm rounded-xl border border-slate-800 bg-slate-900 p-8 shadow-2xl">
+    <h1 class="text-xl font-semibold text-white">Admin Portal</h1>
+    <p class="mt-1 mb-6 text-sm text-slate-400">Masuk untuk mengelola sistem internal</p>
+
+    <!-- ERROR_PLACEHOLDER -->
+
+    <form method="POST" class="space-y-4">
+      <div>
+        <label for="username" class="mb-1.5 block text-sm text-slate-300">Username</label>
+        <input
+          id="username"
+          name="username"
+          type="text"
+          autocomplete="username"
+          required
+          class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+        />
+      </div>
+
+      <div>
+        <label for="password" class="mb-1.5 block text-sm text-slate-300">Password</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+          class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+        />
+      </div>
+
+      <button
+        type="submit"
+        class="w-full rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-400"
+      >
+        Masuk
+      </button>
+    </form>
+  </main>
+</body>
+</html>

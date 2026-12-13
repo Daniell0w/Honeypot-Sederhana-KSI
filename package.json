@@ -1,0 +1,21 @@
+{
+  "name": "honeypot-sederhana-ksi",
+  "version": "1.0.0",
+  "description": "Web Login Honeypot sederhana menggunakan Node.js, Express.js, dan Tailwind CSS untuk KSI",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "logs": "node view-logs.js"
+  },
+  "keywords": [
+    "honeypot",
+    "security",
+    "express",
+    "ksi"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
