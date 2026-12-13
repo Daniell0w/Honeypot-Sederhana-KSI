@@ -3,17 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Portal — Login</title>
+  <title>Admin Portal — Sistem Informasi Internal</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 grid place-items-center px-4">
   <main class="w-full max-w-sm rounded-xl border border-slate-800 bg-slate-900 p-8 shadow-2xl">
-    <h1 class="text-xl font-semibold text-white">Admin Portal</h1>
-    <p class="mt-1 mb-6 text-sm text-slate-400">Masuk untuk mengelola sistem internal</p>
+    <div class="mb-6">
+      <span class="inline-block rounded-full bg-sky-500/10 px-2.5 py-0.5 text-xs font-medium text-sky-400 border border-sky-500/20">
+        Portal Administrator
+      </span>
+      <h1 class="mt-2 text-xl font-semibold text-white">Masuk ke Sistem</h1>
+      <p class="mt-1 text-sm text-slate-400">Gunakan kredensial admin internal untuk melanjutkan.</p>
+    </div>
 
-    <!-- ERROR_PLACEHOLDER -->
+    <div
+      id="errorBox"
+      class="hidden mb-4 rounded-lg border border-red-500/40 bg-red-500/15 px-3.5 py-2.5 text-sm text-red-200"
+      role="alert"
+    ></div>
 
-    <form method="POST" class="space-y-4">
+    <form id="loginForm" class="space-y-4">
       <div>
         <label for="username" class="mb-1.5 block text-sm text-slate-300">Username</label>
         <input
@@ -39,12 +48,51 @@
       </div>
 
       <button
+        id="submitBtn"
         type="submit"
-        class="w-full rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-400"
+        class="w-full rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-400 disabled:opacity-50"
       >
         Masuk
       </button>
     </form>
   </main>
+
+  <script>
+    const form = document.getElementById("loginForm");
+    const errorBox = document.getElementById("errorBox");
+    const submitBtn = document.getElementById("submitBtn");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorBox.classList.add("hidden");
+      submitBtn.disabled = true;
+
+      const username = document.getElementById("username").value;
+      const password = document.getElementById("password").value;
+
+      try {
+        const res = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password }),
+        });
+
+        const data = await res.json();
+
+        if (res.status === 403 && data.blocked) {
+          window.location.href = data.redirect || "/blocked.html";
+          return;
+        }
+
+        errorBox.textContent = data.message || "Username atau password salah.";
+        errorBox.classList.remove("hidden");
+      } catch {
+        errorBox.textContent = "Gagal terhubung ke server.";
+        errorBox.classList.remove("hidden");
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
 </body>
 </html>

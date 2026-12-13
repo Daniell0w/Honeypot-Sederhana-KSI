@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dasbor Pengawas — Web Honeypot KSI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100">
+  <div class="mx-auto max-w-6xl px-4 py-8">
+    <header class="flex flex-col gap-4 border-b border-slate-800 pb-6 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h1 class="text-2xl font-bold text-white">Dasbor Pengawas Honeypot</h1>
+        <p class="mt-1 text-sm text-slate-400">
+          Pemantauan real-time percobaan akses &amp; kontrol keamanan (Rate Limit + SQLi Filter)
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          id="controlToggleBtn"
+          type="button"
+          class="rounded-lg px-4 py-2 text-sm font-semibold transition border"
+        >
+          Memuat status...
+        </button>
+
+        <button
+          id="resetLogsBtn"
+          type="button"
+          class="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
+        >
+          Reset Log
+        </button>
+
+        <a
+          href="/admin"
+          class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-4 py-2 text-sm font-medium text-sky-300 hover:bg-sky-500/20"
+        >
+          Buka Portal Umpan
+        </a>
+      </div>
+    </header>
+
+    <section class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div class="rounded-xl border border-slate-800 bg-slate-900 p-4">
+        <p class="text-xs font-medium text-slate-400">Total Percobaan</p>
+        <p id="statTotal" class="mt-1 text-2xl font-bold text-white">0</p>
+      </div>
+      <div class="rounded-xl border border-slate-800 bg-slate-900 p-4">
+        <p class="text-xs font-medium text-emerald-400">NORMAL</p>
+        <p id="statNormal" class="mt-1 text-2xl font-bold text-emerald-300">0</p>
+      </div>
+      <div class="rounded-xl border border-slate-800 bg-slate-900 p-4">
+        <p class="text-xs font-medium text-amber-400">SUSPICIOUS</p>
+        <p id="statSuspicious" class="mt-1 text-2xl font-bold text-amber-300">0</p>
+      </div>
+      <div class="rounded-xl border border-slate-800 bg-slate-900 p-4">
+        <p class="text-xs font-medium text-red-400">ALERT: BLOCKED</p>
+        <p id="statBlocked" class="mt-1 text-2xl font-bold text-red-300">0</p>
+      </div>
+    </section>
+
+    <section class="mt-6 overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
+      <div class="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+        <h2 class="text-sm font-semibold text-slate-200">Riwayat Log Percobaan Akses</h2>
+        <span id="lastUpdated" class="text-xs text-slate-500">Auto-refresh 2 dtk</span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-950/60 text-xs uppercase text-slate-400">
+            <tr>
+              <th class="px-4 py-3">Waktu</th>
+              <th class="px-4 py-3">IP</th>
+              <th class="px-4 py-3">Path</th>
+              <th class="px-4 py-3">Username</th>
+              <th class="px-4 py-3">Password</th>
+              <th class="px-4 py-3">Status</th>
+              <th class="px-4 py-3">Label &amp; Alasan</th>
+            </tr>
+          </thead>
+          <tbody id="logsBody" class="divide-y divide-slate-800"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const controlBtn = document.getElementById("controlToggleBtn");
+    const resetBtn = document.getElementById("resetLogsBtn");
+    const logsBody = document.getElementById("logsBody");
+    const statTotal = document.getElementById("statTotal");
+    const statNormal = document.getElementById("statNormal");
+    const statSuspicious = document.getElementById("statSuspicious");
+    const statBlocked = document.getElementById("statBlocked");
+
+    let currentControl = false;
+
+    function updateControlButton(enabled) {
+      currentControl = enabled;
+      if (enabled) {
+        controlBtn.textContent = "Kontrol Keamanan: ON";
+        controlBtn.className =
+          "rounded-lg px-4 py-2 text-sm font-semibold transition border border-emerald-500/40 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30";
+      } else {
+        controlBtn.textContent = "Kontrol Keamanan: OFF";
+        controlBtn.className =
+          "rounded-lg px-4 py-2 text-sm font-semibold transition border border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25";
+      }
+    }
+
+    function createCell(text, extraClass = "") {
+      const td = document.createElement("td");
+      td.className = `px-4 py-3 align-top ${extraClass}`.trim();
+      td.textContent = text;
+      return td;
+    }
+
+    function getBadgeClass(label) {
+      if (label === "ALERT: BLOCKED") {
+        return "bg-red-500/20 text-red-300 border-red-500/40";
+      }
+      if (label === "SUSPICIOUS") {
+        return "bg-amber-500/20 text-amber-300 border-amber-500/40";
+      }
+      return "bg-emerald-500/15 text-emerald-300 border-emerald-500/30";
+    }
+
+    function renderLogs(logs) {
+      logsBody.replaceChildren();
+
+      if (logs.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 7;
+        td.className = "px-4 py-8 text-center text-slate-500";
+        td.textContent = "Belum ada log percobaan akses yang tercatat.";
+        tr.appendChild(td);
+        logsBody.appendChild(tr);
+        return;
+      }
+
+      const reversed = [...logs].reverse();
+      for (const entry of reversed) {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-800/40";
+
+        tr.appendChild(createCell(entry.timestamp || "-", "font-mono text-xs text-slate-400 whitespace-nowrap"));
+        tr.appendChild(createCell(entry.ip || "-", "font-mono text-xs text-slate-300"));
+        tr.appendChild(createCell(entry.path || "-", "font-mono text-xs text-slate-300"));
+        tr.appendChild(createCell(entry.username ?? "", "font-mono text-xs text-sky-300 break-all"));
+        tr.appendChild(createCell(entry.password ?? "", "font-mono text-xs text-slate-300 break-all"));
+        tr.appendChild(createCell(String(entry.status ?? "-"), "font-mono text-xs font-semibold"));
+
+        const labelTd = document.createElement("td");
+        labelTd.className = "px-4 py-3 align-top";
+
+        const badge = document.createElement("span");
+        badge.className = `inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getBadgeClass(entry.label)}`;
+        badge.textContent = entry.label || "NORMAL";
+
+        const reason = document.createElement("div");
+        reason.className = "mt-1 text-xs text-slate-400";
+        reason.textContent = entry.reason || "";
+
+        labelTd.appendChild(badge);
+        labelTd.appendChild(reason);
+        tr.appendChild(labelTd);
+
+        logsBody.appendChild(tr);
+      }
+    }
+
+    async function fetchState() {
+      try {
+        const res = await fetch("/api/logs");
+        const data = await res.json();
+        updateControlButton(Boolean(data.controlEnabled));
+        statTotal.textContent = String(data.stats?.total ?? 0);
+        statNormal.textContent = String(data.stats?.normal ?? 0);
+        statSuspicious.textContent = String(data.stats?.suspicious ?? 0);
+        statBlocked.textContent = String(data.stats?.blocked ?? 0);
+        renderLogs(Array.isArray(data.logs) ? data.logs : []);
+      } catch {
+        // Abaikan error polling sementara
+      }
+    }
+
+    controlBtn.addEventListener("click", async () => {
+      const res = await fetch("/api/control", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: !currentControl }),
+      });
+      const data = await res.json();
+      updateControlButton(Boolean(data.enabled));
+      await fetchState();
+    });
+
+    resetBtn.addEventListener("click", async () => {
+      await fetch("/api/logs", { method: "DELETE" });
+      await fetchState();
+    });
+
+    fetchState();
+    setInterval(fetchState, 2000);
+  </script>
+</body>
+</html>
