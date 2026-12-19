@@ -3,208 +3,463 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dasbor Pengawas — Web Honeypot KSI</title>
+  <title>Dasbor Pengawas | Web Honeypot</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect width='24' height='24' rx='5' fill='%23172B4D'/%3E%3Cpath d='M12 4.5l6 2.5v5.2c0 3.7-2.6 6.2-6 7.3-3.4-1.1-6-3.6-6-7.3V7l6-2.5z' stroke='%23FFFFFF' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" /></noscript>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: "#172B4D",
+            accent: { DEFAULT: "#2563EB", hover: "#1D4ED8" },
+            canvas: "#F8FAFC",
+            borderline: "#E2E8F0",
+            control: "#64748B",
+            ink: { DEFAULT: "#0F172A", secondary: "#64748B", strong: "#334155", subtle: "#475569" },
+            normal: { DEFAULT: "#16A34A", text: "#15803D", bg: "#F0FDF4", border: "#BBF7D0" },
+            suspicious: { DEFAULT: "#D97706", text: "#92400E", bg: "#FFFBEB", border: "#FDE68A" },
+            blocked: { DEFAULT: "#DC2626", text: "#B91C1C", bg: "#FEF2F2", border: "#FECACA" },
+          },
+          fontFamily: {
+            sans: ["Inter", "system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
+          },
+        },
+      },
+    };
+  </script>
+  <style type="text/tailwindcss">
+    @layer base {
+      [hidden] { display: none !important; }
+      a[href], button { cursor: pointer; }
+      button:disabled { cursor: not-allowed; }
+      :focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; }
+      header :focus-visible { outline-color: #93C5FD; }
+      dialog::backdrop { background-color: rgba(15, 23, 42, 0.45); }
+      .bar-group { cursor: pointer; }
+      .bar-group:focus-visible rect.bar-hit { stroke: #2563EB; stroke-width: 1.5; }
+    }
+  </style>
 </head>
-<body class="min-h-screen bg-slate-950 text-slate-100">
-  <div class="mx-auto max-w-6xl px-4 py-8">
-    <header class="flex flex-col gap-4 border-b border-slate-800 pb-6 sm:flex-row sm:items-center sm:justify-between">
+<body class="min-h-dvh bg-canvas font-sans text-ink antialiased">
+  <header class="bg-navy text-white">
+    <div class="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-5 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h1 class="text-2xl font-bold text-white">Dasbor Pengawas Honeypot</h1>
-        <p class="mt-1 text-sm text-slate-400">
-          Pemantauan real-time percobaan akses &amp; kontrol keamanan (Rate Limit + SQLi Filter)
+        <h1 class="text-2xl font-bold tracking-tight text-white">Authentication Monitoring Dashboard</h1>
+        <p class="mt-1 text-sm text-slate-300">
+          Pemantauan percobaan akses dan kontrol keamanan.
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
         <button
           id="controlToggleBtn"
           type="button"
-          class="rounded-lg px-4 py-2 text-sm font-semibold transition border"
+          aria-pressed="false"
+          disabled
+          class="min-h-[44px] rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-ink transition-colors disabled:opacity-60"
         >
-          Memuat status...
+          Memuat...
         </button>
 
         <button
           id="resetLogsBtn"
           type="button"
-          class="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
+          disabled
+          class="min-h-[44px] rounded-md border border-borderline bg-white px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-slate-100 disabled:opacity-60"
         >
           Reset Log
         </button>
 
         <a
           href="/admin"
-          class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-4 py-2 text-sm font-medium text-sky-300 hover:bg-sky-500/20"
+          class="inline-flex min-h-[44px] items-center rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hover"
         >
           Buka Portal Umpan
         </a>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <section class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
-      <div class="rounded-xl border border-slate-800 bg-slate-900 p-4">
-        <p class="text-xs font-medium text-slate-400">Total Percobaan</p>
-        <p id="statTotal" class="mt-1 text-2xl font-bold text-white">0</p>
+  <main class="mx-auto max-w-6xl px-4 py-6 sm:py-8">
+    <div
+      id="noticeBanner"
+      role="status"
+      aria-live="polite"
+      hidden
+      class="mb-5 flex items-center justify-between gap-3 rounded-md border px-4 py-3 text-sm"
+    >
+      <span id="noticeText"></span>
+      <button id="noticeCloseBtn" type="button" class="rounded px-2 py-1 text-xs font-semibold hover:bg-slate-900/10">
+        Tutup
+      </button>
+    </div>
+
+    <section aria-label="Ringkasan aktivitas" class="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+      <div class="rounded-lg border border-borderline bg-white p-4 shadow-sm">
+        <p class="text-xs font-medium text-ink-secondary">Total Percobaan</p>
+        <p id="statTotal" class="mt-1 text-2xl font-bold tabular-nums text-navy">0</p>
       </div>
-      <div class="rounded-xl border border-slate-800 bg-slate-900 p-4">
-        <p class="text-xs font-medium text-emerald-400">NORMAL</p>
-        <p id="statNormal" class="mt-1 text-2xl font-bold text-emerald-300">0</p>
+      <div class="rounded-lg border border-borderline bg-white p-4 shadow-sm">
+        <p class="text-xs font-semibold text-normal-text">NORMAL</p>
+        <p id="statNormal" class="mt-1 text-2xl font-bold tabular-nums text-normal-text">0</p>
       </div>
-      <div class="rounded-xl border border-slate-800 bg-slate-900 p-4">
-        <p class="text-xs font-medium text-amber-400">SUSPICIOUS</p>
-        <p id="statSuspicious" class="mt-1 text-2xl font-bold text-amber-300">0</p>
+      <div class="rounded-lg border border-borderline bg-white p-4 shadow-sm">
+        <p class="text-xs font-semibold text-suspicious-text">SUSPICIOUS</p>
+        <p id="statSuspicious" class="mt-1 text-2xl font-bold tabular-nums text-suspicious-text">0</p>
       </div>
-      <div class="rounded-xl border border-slate-800 bg-slate-900 p-4">
-        <p class="text-xs font-medium text-red-400">ALERT: BLOCKED</p>
-        <p id="statBlocked" class="mt-1 text-2xl font-bold text-red-300">0</p>
+      <div class="rounded-lg border border-borderline bg-white p-4 shadow-sm">
+        <p class="text-xs font-semibold text-blocked-text">ALERT: BLOCKED</p>
+        <p id="statBlocked" class="mt-1 text-2xl font-bold tabular-nums text-blocked-text">0</p>
       </div>
     </section>
 
-    <section class="mt-6 overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
-      <div class="flex items-center justify-between border-b border-slate-800 px-4 py-3">
-        <h2 class="text-sm font-semibold text-slate-200">Riwayat Log Percobaan Akses</h2>
-        <span id="lastUpdated" class="text-xs text-slate-500">Auto-refresh 2 dtk</span>
+    <section aria-labelledby="chartTitle" class="mt-5 rounded-lg border border-borderline bg-white p-4 shadow-sm sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 id="chartTitle" class="text-[15px] font-semibold text-ink">Grafik Percobaan Akses</h2>
+          <p id="chartMeta" class="text-xs text-ink-secondary">Menunggu data...</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3.5 text-xs text-ink-strong">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="h-2.5 w-2.5 rounded-sm bg-normal" aria-hidden="true"></span>Normal
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="h-2.5 w-2.5 rounded-sm bg-suspicious" aria-hidden="true"></span>Suspicious
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="h-2.5 w-2.5 rounded-sm bg-blocked" aria-hidden="true"></span>Blocked
+          </span>
+        </div>
+      </div>
+
+      <div id="chartBox" class="mt-3"></div>
+    </section>
+
+    <section aria-labelledby="tableTitle" class="mt-5 overflow-hidden rounded-lg border border-borderline bg-white shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-borderline px-4 py-3">
+        <h2 id="tableTitle" class="text-[15px] font-semibold text-ink">Riwayat Log Percobaan Akses</h2>
+        <span id="refreshStatus" class="text-xs text-ink-secondary">Auto-refresh 2 dtk</span>
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <thead class="bg-slate-950/60 text-xs uppercase text-slate-400">
+        <table class="w-full min-w-[720px] text-left text-[13px]">
+          <thead class="border-b border-borderline bg-slate-100 text-xs uppercase text-ink-subtle">
             <tr>
-              <th class="px-4 py-3">Waktu</th>
-              <th class="px-4 py-3">IP</th>
-              <th class="px-4 py-3">Path</th>
-              <th class="px-4 py-3">Username</th>
-              <th class="px-4 py-3">Password</th>
-              <th class="px-4 py-3">Status</th>
-              <th class="px-4 py-3">Label &amp; Alasan</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Waktu</th>
+              <th scope="col" class="px-4 py-3 font-semibold">IP</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Path</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Username</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Password</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Status</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Label &amp; Alasan</th>
             </tr>
           </thead>
-          <tbody id="logsBody" class="divide-y divide-slate-800"></tbody>
+          <tbody id="logsBody" class="divide-y divide-borderline">
+            <tr>
+              <td colspan="7" class="px-4 py-8 text-center text-ink-secondary">Memuat data...</td>
+            </tr>
+          </tbody>
         </table>
       </div>
     </section>
-  </div>
+  </main>
+
+  <dialog id="confirmDialog" aria-labelledby="dialogTitle" class="w-[min(380px,calc(100vw-32px))] rounded-lg border border-borderline bg-white p-5 text-ink shadow-xl">
+    <h2 id="dialogTitle" class="text-base font-semibold text-ink">Hapus semua log?</h2>
+    <p id="dialogText" class="mt-2 text-sm text-ink-secondary">Semua catatan percobaan akses akan dihapus permanen.</p>
+    <div class="mt-5 flex justify-end gap-2">
+      <button id="cancelResetBtn" type="button" class="min-h-[40px] rounded-md border border-control bg-white px-4 text-sm font-medium text-ink hover:bg-slate-100">
+        Batal
+      </button>
+      <button id="confirmResetBtn" type="button" class="min-h-[40px] rounded-md bg-blocked px-4 text-sm font-semibold text-white hover:bg-blocked-text">
+        Hapus
+      </button>
+    </div>
+  </dialog>
 
   <script>
     const controlBtn = document.getElementById("controlToggleBtn");
     const resetBtn = document.getElementById("resetLogsBtn");
     const logsBody = document.getElementById("logsBody");
+    const chartBox = document.getElementById("chartBox");
+    const chartMeta = document.getElementById("chartMeta");
+    const refreshStatus = document.getElementById("refreshStatus");
+    const noticeBanner = document.getElementById("noticeBanner");
+    const noticeText = document.getElementById("noticeText");
+    const noticeCloseBtn = document.getElementById("noticeCloseBtn");
+    const confirmDialog = document.getElementById("confirmDialog");
+    const dialogText = document.getElementById("dialogText");
+    const cancelResetBtn = document.getElementById("cancelResetBtn");
+    const confirmResetBtn = document.getElementById("confirmResetBtn");
     const statTotal = document.getElementById("statTotal");
     const statNormal = document.getElementById("statNormal");
     const statSuspicious = document.getElementById("statSuspicious");
     const statBlocked = document.getElementById("statBlocked");
 
     let currentControl = false;
+    let totalLogs = 0;
+    let loaded = false;
+    let lastSig = "";
 
-    function updateControlButton(enabled) {
-      currentControl = enabled;
-      if (enabled) {
-        controlBtn.textContent = "Kontrol Keamanan: ON";
-        controlBtn.className =
-          "rounded-lg px-4 py-2 text-sm font-semibold transition border border-emerald-500/40 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30";
-      } else {
-        controlBtn.textContent = "Kontrol Keamanan: OFF";
-        controlBtn.className =
-          "rounded-lg px-4 py-2 text-sm font-semibold transition border border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25";
-      }
+    function showNotice(message, isError = false) {
+      noticeBanner.className = isError
+        ? "mb-5 flex items-center justify-between gap-3 rounded-md border border-blocked-border bg-blocked-bg px-4 py-3 text-sm text-blocked-text"
+        : "mb-5 flex items-center justify-between gap-3 rounded-md border border-normal-border bg-normal-bg px-4 py-3 text-sm text-normal-text";
+      noticeText.textContent = message;
+      noticeBanner.hidden = false;
     }
 
-    function createCell(text, extraClass = "") {
+    noticeCloseBtn.addEventListener("click", () => { noticeBanner.hidden = true; });
+
+    function updateControlButton(enabled) {
+      currentControl = Boolean(enabled);
+      controlBtn.disabled = !loaded;
+      controlBtn.setAttribute("aria-pressed", String(currentControl));
+      controlBtn.textContent = currentControl ? "Kontrol Keamanan: ON" : "Kontrol Keamanan: OFF";
+      controlBtn.className = currentControl
+        ? "min-h-[44px] rounded-md border border-normal-border bg-normal-bg px-4 py-2 text-sm font-semibold text-normal-text transition-colors hover:bg-green-100 disabled:opacity-60"
+        : "min-h-[44px] rounded-md border border-suspicious-border bg-suspicious-bg px-4 py-2 text-sm font-semibold text-suspicious-text transition-colors hover:bg-amber-100 disabled:opacity-60";
+    }
+
+    function svgEl(tag, attrs = {}) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+      return el;
+    }
+
+    function renderChart(logs) {
+      chartBox.replaceChildren();
+      const dated = logs
+        .map((e) => ({ e, t: new Date(e.timestamp).getTime() }))
+        .filter((x) => Number.isFinite(x.t))
+        .sort((a, b) => a.t - b.t);
+
+      if (dated.length === 0) {
+        chartMeta.textContent = "Belum ada data";
+        const empty = document.createElement("p");
+        empty.className = "py-6 text-center text-sm text-ink-secondary";
+        empty.textContent = "Belum ada data aktivitas.";
+        chartBox.appendChild(empty);
+        return;
+      }
+
+      const span = dated[dated.length - 1].t - dated[0].t;
+      const step = span > 48 * 3_600_000 ? 86_400_000 : span > 3_600_000 ? 3_600_000 : 60_000;
+      const unitLabel = step === 86_400_000 ? "Per hari" : step === 3_600_000 ? "Per jam" : "Per menit";
+      const fmt = (ts) => new Intl.DateTimeFormat("id-ID",
+        step === 86_400_000 ? { day: "2-digit", month: "short" }
+        : step === 3_600_000 ? { day: "2-digit", month: "short", hour: "2-digit", hour12: false }
+        : { hour: "2-digit", minute: "2-digit", hour12: false }
+      ).format(new Date(ts));
+
+      const map = new Map();
+      for (const { e, t } of dated) {
+        const key = Math.floor(t / step) * step;
+        if (!map.has(key)) map.set(key, { label: fmt(key), normal: 0, suspicious: 0, blocked: 0, total: 0 });
+        const b = map.get(key);
+        if (e.label === "ALERT: BLOCKED") b.blocked++;
+        else if (e.label === "SUSPICIOUS") b.suspicious++;
+        else b.normal++;
+        b.total++;
+      }
+
+      const buckets = Array.from(map.values()).slice(-12);
+      chartMeta.textContent = `${unitLabel} (${logs.length} aktivitas)`;
+
+      const W = 720, H = 180, pL = 32, pR = 12, pT = 12, pB = 30;
+      const plotW = W - pL - pR, plotH = H - pT - pB;
+      const maxVal = Math.max(1, ...buckets.map((b) => b.total));
+      const ticks = Array.from(new Set([0, Math.ceil(maxVal / 2), maxVal]));
+
+      const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "block h-auto w-full min-w-[300px]", role: "img", "aria-label": "Grafik percobaan akses" });
+      for (const tick of ticks) {
+        const y = pT + plotH - (tick / maxVal) * plotH;
+        svg.appendChild(svgEl("line", { x1: pL, y1: y, x2: W - pR, y2: y, stroke: "#E2E8F0", "stroke-width": 1 }));
+        const txt = svgEl("text", { x: pL - 8, y: y + 4, "text-anchor": "end", fill: "#64748B", "font-size": 11 });
+        txt.textContent = String(tick);
+        svg.appendChild(txt);
+      }
+
+      const detail = document.createElement("p");
+      detail.className = "mt-2 text-xs text-ink-secondary";
+      detail.textContent = "Arahkan kursor atau klik batang grafik untuk melihat rincian.";
+
+      const slotW = plotW / buckets.length;
+      const barW = Math.min(40, Math.max(14, slotW * 0.52));
+      const stepLabel = buckets.length > 7 ? Math.ceil(buckets.length / 6) : 1;
+
+      buckets.forEach((b, i) => {
+        const cx = pL + slotW * i + slotW / 2;
+        const summary = `${b.label}: ${b.total} total (Normal ${b.normal}, Suspicious ${b.suspicious}, Blocked ${b.blocked})`;
+        const g = svgEl("g", { class: "bar-group", tabindex: 0, role: "button", "aria-label": summary });
+        g.appendChild(svgEl("rect", { class: "bar-hit", x: pL + slotW * i + 2, y: pT, width: Math.max(8, slotW - 4), height: plotH, fill: "transparent", rx: 4 }));
+
+        let y = pT + plotH;
+        for (const [count, color] of [[b.normal, "#16A34A"], [b.suspicious, "#D97706"], [b.blocked, "#DC2626"]]) {
+          if (!count) continue;
+          const h = Math.max(4, (count / maxVal) * plotH);
+          y -= h;
+          g.appendChild(svgEl("rect", { x: cx - barW / 2, y: Math.max(pT, y), width: barW, height: h, fill: color, rx: 2 }));
+        }
+
+        const show = () => { detail.textContent = summary; };
+        g.addEventListener("mouseenter", show);
+        g.addEventListener("focus", show);
+        g.addEventListener("click", show);
+        g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(); } });
+        svg.appendChild(g);
+
+        if (i % stepLabel === 0 || i === buckets.length - 1) {
+          const xTxt = svgEl("text", { x: cx, y: H - 10, "text-anchor": "middle", fill: "#475569", "font-size": 11 });
+          xTxt.textContent = b.label;
+          svg.appendChild(xTxt);
+        }
+      });
+
+      const wrap = document.createElement("div");
+      wrap.className = "overflow-x-auto";
+      wrap.appendChild(svg);
+      chartBox.append(wrap, detail);
+    }
+
+    function cell(text, cls = "") {
       const td = document.createElement("td");
-      td.className = `px-4 py-3 align-top ${extraClass}`.trim();
+      td.className = `px-4 py-3 align-top ${cls}`.trim();
       td.textContent = text;
       return td;
     }
 
-    function getBadgeClass(label) {
-      if (label === "ALERT: BLOCKED") {
-        return "bg-red-500/20 text-red-300 border-red-500/40";
-      }
-      if (label === "SUSPICIOUS") {
-        return "bg-amber-500/20 text-amber-300 border-amber-500/40";
-      }
-      return "bg-emerald-500/15 text-emerald-300 border-emerald-500/30";
+    function badgeClass(label) {
+      if (label === "ALERT: BLOCKED") return "border-blocked-border bg-blocked-bg text-blocked-text";
+      if (label === "SUSPICIOUS") return "border-suspicious-border bg-suspicious-bg text-suspicious-text";
+      return "border-normal-border bg-normal-bg text-normal-text";
     }
 
     function renderLogs(logs) {
       logsBody.replaceChildren();
-
       if (logs.length === 0) {
         const tr = document.createElement("tr");
         const td = document.createElement("td");
         td.colSpan = 7;
-        td.className = "px-4 py-8 text-center text-slate-500";
+        td.className = "px-4 py-8 text-center text-ink-secondary";
         td.textContent = "Belum ada log percobaan akses yang tercatat.";
         tr.appendChild(td);
         logsBody.appendChild(tr);
         return;
       }
 
-      const reversed = [...logs].reverse();
-      for (const entry of reversed) {
+      for (const e of [...logs].reverse()) {
         const tr = document.createElement("tr");
-        tr.className = "hover:bg-slate-800/40";
+        tr.className = "hover:bg-canvas";
+        tr.appendChild(cell(e.timestamp || "-", "whitespace-nowrap text-xs tabular-nums text-ink-strong"));
+        tr.appendChild(cell(e.ip || "-", "whitespace-nowrap text-xs tabular-nums text-ink-strong"));
+        tr.appendChild(cell(e.path || "-", "whitespace-nowrap text-xs text-ink-strong"));
+        tr.appendChild(cell(e.username ?? "", "break-all text-xs font-medium text-accent-hover"));
+        tr.appendChild(cell(e.password ?? "", "break-all text-xs text-ink"));
+        tr.appendChild(cell(String(e.status ?? "-"), "whitespace-nowrap text-xs font-semibold tabular-nums text-ink"));
 
-        tr.appendChild(createCell(entry.timestamp || "-", "font-mono text-xs text-slate-400 whitespace-nowrap"));
-        tr.appendChild(createCell(entry.ip || "-", "font-mono text-xs text-slate-300"));
-        tr.appendChild(createCell(entry.path || "-", "font-mono text-xs text-slate-300"));
-        tr.appendChild(createCell(entry.username ?? "", "font-mono text-xs text-sky-300 break-all"));
-        tr.appendChild(createCell(entry.password ?? "", "font-mono text-xs text-slate-300 break-all"));
-        tr.appendChild(createCell(String(entry.status ?? "-"), "font-mono text-xs font-semibold"));
-
-        const labelTd = document.createElement("td");
-        labelTd.className = "px-4 py-3 align-top";
-
+        const td = document.createElement("td");
+        td.className = "px-4 py-3 align-top";
         const badge = document.createElement("span");
-        badge.className = `inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getBadgeClass(entry.label)}`;
-        badge.textContent = entry.label || "NORMAL";
-
+        badge.className = `inline-block rounded border px-2 py-0.5 text-xs font-semibold ${badgeClass(e.label)}`;
+        badge.textContent = e.label || "NORMAL";
         const reason = document.createElement("div");
-        reason.className = "mt-1 text-xs text-slate-400";
-        reason.textContent = entry.reason || "";
-
-        labelTd.appendChild(badge);
-        labelTd.appendChild(reason);
-        tr.appendChild(labelTd);
-
+        reason.className = "mt-1 text-xs text-ink-subtle";
+        reason.textContent = e.reason || "";
+        td.append(badge, reason);
+        tr.appendChild(td);
         logsBody.appendChild(tr);
       }
     }
 
     async function fetchState() {
       try {
-        const res = await fetch("/api/logs");
+        const res = await fetch("/api/logs", { cache: "no-store" });
+        if (!res.ok) throw new Error();
         const data = await res.json();
-        updateControlButton(Boolean(data.controlEnabled));
-        statTotal.textContent = String(data.stats?.total ?? 0);
+        const logs = Array.isArray(data.logs) ? data.logs : [];
+        const last = logs[logs.length - 1];
+        const sig = `${logs.length}|${last?.id ?? ""}|${data.stats?.blocked ?? 0}|${data.stats?.suspicious ?? 0}`;
+
+        loaded = true;
+        totalLogs = logs.length;
+        updateControlButton(data.controlEnabled);
+        resetBtn.disabled = logs.length === 0;
+        statTotal.textContent = String(data.stats?.total ?? logs.length);
         statNormal.textContent = String(data.stats?.normal ?? 0);
         statSuspicious.textContent = String(data.stats?.suspicious ?? 0);
         statBlocked.textContent = String(data.stats?.blocked ?? 0);
-        renderLogs(Array.isArray(data.logs) ? data.logs : []);
+        refreshStatus.textContent = "Auto-refresh 2 dtk";
+
+        if (sig !== lastSig) {
+          lastSig = sig;
+          renderChart(logs);
+          renderLogs(logs);
+        }
       } catch {
-        // Abaikan error polling sementara
+        refreshStatus.textContent = "Gagal memuat data";
+        if (!loaded) {
+          chartMeta.textContent = "Gagal terhubung";
+          logsBody.replaceChildren();
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 7;
+          td.className = "px-4 py-8 text-center text-blocked-text";
+          td.textContent = "Gagal memuat data dari server.";
+          tr.appendChild(td);
+          logsBody.appendChild(tr);
+        }
       }
     }
 
     controlBtn.addEventListener("click", async () => {
-      const res = await fetch("/api/control", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ enabled: !currentControl }),
-      });
-      const data = await res.json();
-      updateControlButton(Boolean(data.enabled));
-      await fetchState();
+      if (!loaded) return;
+      controlBtn.disabled = true;
+      try {
+        const res = await fetch("/api/control", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ enabled: !currentControl }),
+        });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        updateControlButton(data.enabled);
+        showNotice(data.enabled ? "Kontrol keamanan diaktifkan." : "Kontrol keamanan dinonaktifkan.");
+        await fetchState();
+      } catch {
+        updateControlButton(currentControl);
+        showNotice("Gagal mengubah kontrol keamanan.", true);
+      }
     });
 
-    resetBtn.addEventListener("click", async () => {
-      await fetch("/api/logs", { method: "DELETE" });
-      await fetchState();
+    resetBtn.addEventListener("click", () => {
+      if (!totalLogs) return;
+      dialogText.textContent = `${totalLogs} catatan percobaan akses akan dihapus permanen.`;
+      confirmDialog.showModal();
+    });
+
+    cancelResetBtn.addEventListener("click", () => confirmDialog.close());
+
+    confirmResetBtn.addEventListener("click", async () => {
+      confirmDialog.close();
+      try {
+        const res = await fetch("/api/logs", { method: "DELETE" });
+        if (!res.ok) throw new Error();
+        lastSig = "";
+        showNotice("Log berhasil dibersihkan.");
+        await fetchState();
+      } catch {
+        showNotice("Gagal menghapus log.", true);
+      }
     });
 
     fetchState();
-    setInterval(fetchState, 2000);
+    setInterval(() => { if (!document.hidden) fetchState(); }, 2000);
   </script>
 </body>
 </html>
